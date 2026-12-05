@@ -17,6 +17,20 @@ async def get_all_items(db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Product))
     return result.scalars().all()
 
+@router.get("/items/{item_id}", response_model=ItemSchema)
+async def get_item_by_id(
+    item_id: UUID, 
+    db: AsyncSession = Depends(get_db)
+):
+    result = await db.execute(select(Product).where(Product.id == item_id))
+    item = result.scalars().first()   
+    if item is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, 
+            detail="Item not found"
+        )
+    return item
+
 
 @router.post("/items", response_model=ItemSchema, status_code=status.HTTP_201_CREATED)
 async def create_item(
