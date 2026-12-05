@@ -107,6 +107,14 @@ async def test_put_item_invalid_price(client):
     response = await client.put(f"/products/items/{item_id}", json=bad_payload)
     
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+
+async def test_put_item_401(client):
+    random_id = str(uuid.uuid4())
+    payload = {"name": "Sword", "price": 100, "stock": 1}
+    
+    response = await client.put(f"/products/items/{random_id}", json=payload)
+    
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
     
     
 
@@ -147,6 +155,14 @@ async def test_patch_item_invalid_type(client):
     
     response = await client.patch(f"/products/items/{item_id}", json={"price": "бесплатно"})
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+
+async def test_patch_item_401(client):
+    random_id = str(uuid.uuid4())
+    payload = {"price": 100}
+    
+    response = await client.patch(f"/products/items/{random_id}", json=payload)
+    
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
     
 async def test_delete_item_success(client):
     app.dependency_overrides[get_current_user] = lambda: User(id=1, username="Testuser")
@@ -183,6 +199,13 @@ async def test_delete_item_twice(client):
     
     response2 = await client.delete(f"/products/items/{item_id}")
     assert response2.status_code == status.HTTP_404_NOT_FOUND
+    
+async def test_delete_item_401(client):
+    random_id = str(uuid.uuid4())
+    
+    response = await client.delete(f"/products/items/{random_id}")
+    
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
     
     
