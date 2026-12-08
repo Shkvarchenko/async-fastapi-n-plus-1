@@ -8,6 +8,8 @@ This project demonstrates modern backend development best practices, including a
 
 Этот проект демонстрирует лучшие практики современной бэкенд-разработки: асинхронные сессии баз данных, безопасную JWT-аутентификацию с ротацией refresh-токенов, миграции базы данных через Alembic, контейнеризацию через Docker с проверкой здоровья (healthcheck), **полное покрытие интеграционными тестами**, а также наглядное сравнение **проблемы N+1** с оптимальным подходом жадной загрузки (`selectinload`).
 
+![CI](https://github.com/Shkvarchenko/async-fastapi-n-plus-1/actions/workflows/ci.yml/badge.svg)
+
 ## 🛠 Tech Stack / Стек технологий
 
 *   **Framework:** FastAPI
