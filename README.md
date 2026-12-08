@@ -1,5 +1,7 @@
 # 🇬🇧 Async FastAPI Backend with N+1 Demo, JWT Auth, Tests & Alembic / 🇷🇺 Асинхронный бэкенд на FastAPI с N+1, JWT, Тестами и Alembic
 
+[![CI](https://github.com/Shkvarchenko/async-fastapi-n-plus-1/actions/workflows/ci.yml/badge.svg)](https://github.com/Shkvarchenko/async-fastapi-n-plus-1/actions/workflows/ci.yml)
+
 A robust, fully asynchronous REST API built with **FastAPI**, **SQLAlchemy 2.0**, and **PostgreSQL**. 
 
 This project demonstrates modern backend development best practices, including asynchronous database sessions, secure JWT authentication with refresh token rotation, database migrations with Alembic, Docker containerization with health checks, a **comprehensive integration test suite**, and a practical comparison of the **N+1 query problem** versus the optimal eager loading approach (`selectinload`).
@@ -7,8 +9,6 @@ This project demonstrates modern backend development best practices, including a
 Надежный, полностью асинхронный REST API, построенный с использованием **FastAPI**, **SQLAlchemy 2.0** и **PostgreSQL**.
 
 Этот проект демонстрирует лучшие практики современной бэкенд-разработки: асинхронные сессии баз данных, безопасную JWT-аутентификацию с ротацией refresh-токенов, миграции базы данных через Alembic, контейнеризацию через Docker с проверкой здоровья (healthcheck), **полное покрытие интеграционными тестами**, а также наглядное сравнение **проблемы N+1** с оптимальным подходом жадной загрузки (`selectinload`).
-
-![CI](https://github.com/Shkvarchenko/async-fastapi-n-plus-1/actions/workflows/ci.yml/badge.svg)
 
 ## 🛠 Tech Stack / Стек технологий
 
@@ -25,7 +25,7 @@ This project demonstrates modern backend development best practices, including a
 ## ✨ Key Features / Ключевые особенности
 
 *   **100% Asynchronous:** Uses `AsyncSession` and `async/await` for non-blocking I/O operations.
-*   **Comprehensive Test Suite:** 20+ integration tests covering authentication (login, refresh token rotation, reuse detection), full CRUD operations, and negative scenarios (401 Unauthorized, 404 Not Found, 422 Validation Errors) using an isolated test PostgreSQL database.
+*   **Comprehensive Test Suite:** 27+ integration tests covering authentication (login, refresh token rotation, reuse detection), full CRUD operations, and negative scenarios (401 Unauthorized, 404 Not Found, 422 Validation Errors) using an isolated test PostgreSQL database.
 *   **JWT Authentication:** Secure user registration and login. Passwords are securely hashed. Sensitive routes (like creating products) are protected using OAuth2 password flow.
 *   **Database Migrations:** Uses Alembic to safely evolve the database schema without losing existing data.
 *   **Clean Architecture:** Separated database configuration, models, schemas, and routers using `APIRouter`. Dependencies are isolated.
@@ -34,9 +34,10 @@ This project demonstrates modern backend development best practices, including a
 *   **UUIDs as Primary Keys:** Uses UUIDv4 for product IDs to improve scalability and security.
 
 *   **100% Асинхронность:** Используются `AsyncSession` и `async/await` для неблокирующих операций ввода-вывода.
-*   **Полное покрытие тестами:** Более 20 интеграционных тестов, покрывающих аутентификацию (логин, ротация refresh-токенов, защита от повторного использования), полный CRUD и негативные сценарии (401, 404, 422) с использованием изолированной тестовой базы PostgreSQL.
+*   **Полное покрытие тестами:** Более 27 интеграционных тестов, покрывающих аутентификацию (логин, ротация refresh-токенов, защита от повторного использования), полный CRUD и негативные сценарии (401, 404, 422) с использованием изолированной тестовой базы PostgreSQL.
 *   **JWT Аутентификация:** Безопасная регистрация и вход. Пароли надежно хэшируются. Защищенные роуты (например, создание товара) требуют OAuth2 токен.
 *   **Миграции БД:** Используется Alembic для безопасного изменения структуры базы данных без потери существующих данных.
+*   **Чистая архитектура:** Конфигурация БД, модели, схемы и роуты разделены. Зависимости (вроде `get_current_user`) вынесены отдельно.
 *   **Docker-окружение:** В `docker-compose.yml` настроен `healthcheck` для PostgreSQL, чтобы приложение запускалось после полной готовности базы.
 *   **Решение проблемы N+1:** Специальные эндпоинты (`/products/bad` и `/products/good`) демонстрируют оптимизацию запросов с помощью `selectinload`.
 *   **UUID первичные ключи:** Для ID товаров используются UUIDv4.
@@ -127,6 +128,8 @@ docker exec -it fastapi-app python seed.py
 
 ## 📁 Project Structure / Структура проекта
 
+```text
+.
 ├── .github/            # GitHub Actions CI/CD configuration / Конфигурация CI/CD
 │   └── workflows/
 │       └── ci.yml      # Workflow to run tests / Workflow для запуска тестов
@@ -150,6 +153,7 @@ docker exec -it fastapi-app python seed.py
 ├── Dockerfile          # Web app container instructions / Инструкции для контейнера
 ├── pytest.ini          # Pytest configuration / Конфигурация Pytest
 └── .env.example        # Environment variables template / Шаблон переменных окружения
+```
 
 ## 📄 License / Лицензия
 This project is open-source and available under the MIT License. / Этот проект является открытым и доступен под лицензией MIT.
