@@ -127,8 +127,9 @@ docker exec -it fastapi-app python seed.py
 
 ## 📁 Project Structure / Структура проекта
 
-```text
-.
+├── .github/            # GitHub Actions CI/CD configuration / Конфигурация CI/CD
+│   └── workflows/
+│       └── ci.yml      # Workflow to run tests / Workflow для запуска тестов
 ├── alembic.ini         # Alembic configuration file / Конфигурация Alembic
 ├── migrations/         # Database migrations folder / Папка с миграциями
 ├── tests/              # Pytest test suite / Набор тестов Pytest
@@ -149,7 +150,6 @@ docker exec -it fastapi-app python seed.py
 ├── Dockerfile          # Web app container instructions / Инструкции для контейнера
 ├── pytest.ini          # Pytest configuration / Конфигурация Pytest
 └── .env.example        # Environment variables template / Шаблон переменных окружения
-```
 
 ## 📄 License / Лицензия
 This project is open-source and available under the MIT License. / Этот проект является открытым и доступен под лицензией MIT.
