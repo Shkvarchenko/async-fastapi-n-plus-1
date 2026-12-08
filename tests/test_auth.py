@@ -28,6 +28,7 @@ async def test_login_success(client, test_user):
     assert "access_token" in data
     assert "refresh_token" in data
     assert data["token_type"] == "bearer"
+    
 
 async def test_login_wrong_password(client, test_user):
     login_data = {"username": "testuser", "password": "WRONG_PASSWORD"}
@@ -61,7 +62,7 @@ async def test_refresh_rotation_revoked_token(client, test_user):
     
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
     assert response.json()["detail"] == "Invalid refresh token"
-
+    
 async def test_refresh_invalid_token(client):
     response = await client.post("/auth/refresh", json={"refresh_token": "fake_token_123"})
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
@@ -73,4 +74,4 @@ async def test_refresh_with_access_token(client, test_user):
     response = await client.post("/auth/refresh", json={"refresh_token": access_token})
     
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
-    assert response.json()["detail"] == "Invalid refresh token" 
+    assert response.json()["detail"] == "Invalid refresh token"

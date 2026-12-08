@@ -1,3 +1,4 @@
+import os
 import pytest
 import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
@@ -7,7 +8,10 @@ from database import Base, get_db
 from models import User
 from auth import get_password_hash
 
-TEST_DATABASE_URL = "postgresql+asyncpg://postgres:secret_pass@localhost:5433/dota_test_db"
+TEST_DATABASE_URL = os.getenv(
+    "DATABASE_URL", 
+    "postgresql+asyncpg://postgres:secret_pass@localhost:5433/dota_test_db"
+)
 
 test_engine = create_async_engine(TEST_DATABASE_URL, echo=False)
 
