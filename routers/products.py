@@ -3,19 +3,32 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from uuid import UUID
-
+import json
 from database import get_db
 from models import Product, Review, User
 from schemas import CreateItem, UpdateItem, ItemSchema
 from dependencies import get_current_user
+from redis_client import redis_client
 
 router = APIRouter(prefix="/products", tags=["Products"])
+
+CACHE_KEY = "products_list"
 
 
 @router.get("/items", response_model=list[ItemSchema])
 async def get_all_items(db: AsyncSession = Depends(get_db)):
+    cached_data = await redis_client.get(CACHE_KEY)
+    if cached_data:
+        return json.loads(cached_data)
+    
     result = await db.execute(select(Product))
-    return result.scalars().all()
+    items = result.scalars().all()
+    
+    items_data = [ItemSchema.model_validate(item).model_dump(mode="json") for item in items]
+    await redis_client.set(CACHE_KEY, json.dumps(items_data), ex=60)
+    
+    return items
+
 
 @router.get("/items/{item_id}", response_model=ItemSchema)
 async def get_item_by_id(
@@ -23,18 +36,20 @@ async def get_item_by_id(
     db: AsyncSession = Depends(get_db)
 ):
     result = await db.execute(select(Product).where(Product.id == item_id))
-    item = result.scalars().first()   
+    item = result.scalars().first()
+    
     if item is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, 
+            status_code=status.HTTP_404_NOT_FOUND,
             detail="Item not found"
         )
+        
     return item
 
 
 @router.post("/items", response_model=ItemSchema, status_code=status.HTTP_201_CREATED)
 async def create_item(
-    payload: CreateItem, 
+    payload: CreateItem,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -46,50 +61,60 @@ async def create_item(
     db.add(new_item)
     await db.commit()
     await db.refresh(new_item)
+    
+    await redis_client.delete(CACHE_KEY)
+    
     return new_item
 
 
-@router.patch("/items/{item_id}", response_model=ItemSchema)
-async def update_item(
-    item_id: UUID, 
-    payload: UpdateItem, 
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user)
-):
-    product = await db.get(Product, item_id)
-    if not product:
-        raise HTTPException(status_code=404, detail="item_not_found")
-        
-    if payload.name is not None:
-        product.name = payload.name
-    if payload.price is not None:
-        product.price = payload.price
-    if payload.stock is not None:
-        product.stock = payload.stock
-        
-    await db.commit()
-    await db.refresh(product)
-    return product
-
-
 @router.put("/items/{item_id}", response_model=ItemSchema)
-async def put_item(
-    item_id: UUID, 
-    payload: CreateItem, 
+async def update_item(
+    item_id: UUID,
+    payload: UpdateItem,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    product = await db.get(Product, item_id)
-    if not product:
-        raise HTTPException(status_code=404, detail="item_not_found")
+    result = await db.execute(select(Product).where(Product.id == item_id))
+    item = result.scalars().first()
+    
+    if item is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
         
-    product.name = payload.name
-    product.price = payload.price
-    product.stock = payload.stock
+    item.name = payload.name
+    item.price = payload.price
+    item.stock = payload.stock
     
     await db.commit()
-    await db.refresh(product)
-    return product
+    await db.refresh(item)
+    
+    await redis_client.delete(CACHE_KEY)
+    
+    return item
+
+
+@router.patch("/items/{item_id}", response_model=ItemSchema)
+async def patch_item(
+    item_id: UUID,
+    payload: UpdateItem,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    result = await db.execute(select(Product).where(Product.id == item_id))
+    item = result.scalars().first()
+    
+    if item is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
+        
+    update_data = payload.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(item, key, value)
+        
+    await db.commit()
+    await db.refresh(item)
+    
+    await redis_client.delete(CACHE_KEY)
+    
+    return item
 
 
 @router.delete("/items/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -98,49 +123,54 @@ async def delete_item(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    product = await db.get(Product, item_id)
-    if not product:
-        raise HTTPException(status_code=404, detail="item_not_found")
+    result = await db.execute(select(Product).where(Product.id == item_id))
+    item = result.scalars().first()
     
-    await db.delete(product)
+    if item is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="item_not_found")
+    
+    await db.delete(item)
     await db.commit()
+    
+    await redis_client.delete(CACHE_KEY)
+    
     return None
 
 
 # ==========================================
-# N+1 Query Demonstration (Демонстрация)
+# 2. N+1 QUERY DEMONSTRATION
 # ==========================================
 
 @router.get("/bad")
 async def get_products_bad(db: AsyncSession = Depends(get_db)):
-    """BAD PRACTICE: Triggers the N+1 query problem."""
     result = await db.execute(select(Product))
     products = result.scalars().all()
     
     response = []
-    for p in products:
-        stmt = select(Review).where(Review.product_id == p.id)
-        reviews_result = await db.execute(stmt)
+    for product in products:
+        reviews_result = await db.execute(select(Review).where(Review.product_id == product.id))
         reviews = reviews_result.scalars().all()
         
         response.append({
-            "name": p.name,
-            "reviews": [r.text for r in reviews]
+            "id": product.id,
+            "name": product.name,
+            "reviews_count": len(reviews)
         })
     return response
 
 
 @router.get("/good")
 async def get_products_good(db: AsyncSession = Depends(get_db)):
-    """GOOD PRACTICE: Solves the N+1 problem using selectinload (only 2 queries)."""
-    stmt = select(Product).options(selectinload(Product.reviews))
-    result = await db.execute(stmt)
+    result = await db.execute(
+        select(Product).options(selectinload(Product.reviews))
+    )
     products = result.scalars().all()
     
     response = []
-    for p in products:
+    for product in products:
         response.append({
-            "name": p.name,
-            "reviews": [r.text for r in p.reviews]
+            "id": product.id,
+            "name": product.name,
+            "reviews_count": len(product.reviews)
         })
     return response
