@@ -7,6 +7,7 @@ from main import app
 from database import Base, get_db
 from models import User
 from auth import get_password_hash
+from redis_client import redis_client
 
 TEST_DATABASE_URL = os.getenv(
     "DATABASE_URL", 
@@ -15,11 +16,11 @@ TEST_DATABASE_URL = os.getenv(
 
 test_engine = create_async_engine(TEST_DATABASE_URL, echo=False)
 
-
 TestingSessionLocal = async_sessionmaker(
     bind=test_engine, 
     expire_on_commit=False
 )
+
 @pytest_asyncio.fixture
 async def test_user():
     async with TestingSessionLocal() as session:
@@ -43,27 +44,22 @@ async def prepare_database():
 
 @pytest_asyncio.fixture(scope="function", autouse=True)
 async def clean_tables(prepare_database):
-    
     async with test_engine.begin() as conn:
-        
         for table in reversed(Base.metadata.sorted_tables):
             await conn.execute(table.delete())
             
+    await redis_client.flushdb() 
+
 async def override_get_db():
     async with TestingSessionLocal() as session:
         yield session
 
-
 @pytest_asyncio.fixture
 async def client():
-    
     app.dependency_overrides[get_db] = override_get_db
-    
     async with AsyncClient(
         transport=ASGITransport(app=app), 
         base_url="http://test"
     ) as ac:
         yield ac
-        
-
     app.dependency_overrides.clear()

@@ -140,17 +140,20 @@ docker exec -it fastapi-app python seed.py
 │   ├── test_auth.py    # Auth tests (login, refresh) / Тесты авторизации
 │   └── test_products.py# CRUD and N+1 tests / Тесты CRUD и N+1
 ├── auth.py             # JWT creation and password hashing / Логика JWT и хеширования паролей
+├── celery_app.py       # Celery instance & config (Redis broker/backend) / Настройка Celery
+├── tasks.py            # Background tasks (e.g., sending welcome email) / Фоновые задачи
+├── redis_client.py     # Async Redis client for caching and broker / Клиент Redis
 ├── dependencies.py     # Auth dependencies (get_current_user) / Зависимости авторизации
 ├── database.py         # Async engine, session, settings, and Base / Асинхронный движок, сессии и Base
 ├── main.py             # FastAPI app initialization and router connection / Инициализация приложения
-├── models.py           # SQLAlchemy ORM models (Product, Review, User, RefreshToken) / Модели БД
+├── models.py           # SQLAlchemy ORM models / Модели БД (Product, Review, User, etc.)
 ├── schemas.py          # Pydantic schemas for validation / Схемы Pydantic для валидации
 ├── routers/            # API endpoints separated by modules / Эндпоинты, разделенные по модулям
-│   ├── auth.py         # Auth routes (login, register, refresh) / Роуты авторизации
+│   ├── auth.py         # Auth routes (+ triggers Celery task) / Роуты авторизации (+ запуск Celery)
 │   └── products.py     # Routes for products and N+1 demo / Роуты для товаров и N+1
 ├── seed.py             # Script to populate the database / Скрипт для заполнения БД
-├── docker-compose.yml  # Docker services with healthcheck / Docker-сервисы с healthcheck
-├── Dockerfile          # Web app container instructions / Инструкции для контейнера
+├── docker-compose.yml  # Docker services (web, worker, db, redis) / Docker-сервисы
+├── Dockerfile          # Web app & worker container instructions / Инструкции для контейнеров
 ├── pytest.ini          # Pytest configuration / Конфигурация Pytest
 └── .env.example        # Environment variables template / Шаблон переменных окружения
 ```
