@@ -7,6 +7,7 @@ from jose import JWTError, jwt
 from database import get_db, settings
 from models import User, RefreshToken
 from schemas import UserCreate, UserResponse, Token, RefreshTokenRequest
+from tasks import send_welcome_email
 from auth import (
     get_password_hash,
     verify_password,
@@ -29,6 +30,12 @@ async def register(user: UserCreate, db: AsyncSession = Depends(get_db)):
     db.add(new_user)
     await db.commit()
     await db.refresh(new_user)
+    return new_user
+
+    send_welcome_email.delay(
+        email=f"{new_user.username}@example.com", 
+        username=new_user.username
+    )
     return new_user
 
 @router.post("/login", response_model=Token)

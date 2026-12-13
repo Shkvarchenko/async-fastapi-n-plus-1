@@ -8,6 +8,7 @@ from database import Base, get_db
 from models import User
 from auth import get_password_hash
 from redis_client import redis_client
+from unittest.mock import patch
 
 TEST_DATABASE_URL = os.getenv(
     "DATABASE_URL", 
@@ -63,3 +64,8 @@ async def client():
     ) as ac:
         yield ac
     app.dependency_overrides.clear()
+
+@pytest.fixture(autouse=True)
+def mock_celery_task():
+    with patch("routers.auth.send_welcome_email.delay") as mock_delay:
+        yield mock_delay
