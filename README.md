@@ -25,7 +25,7 @@ This project demonstrates modern backend development best practices, including a
 ## ✨ Key Features / Ключевые особенности
 
 *   **100% Asynchronous:** Uses `AsyncSession` and `async/await` for non-blocking I/O operations.
-*   **Comprehensive Test Suite:** 27+ integration tests covering authentication (login, refresh token rotation, reuse detection), full CRUD operations, and negative scenarios (401 Unauthorized, 404 Not Found, 422 Validation Errors) using an isolated test PostgreSQL database.
+*   **Comprehensive Test Suite:** 38 integration tests covering authentication (login, refresh token rotation, reuse detection), full CRUD operations, and negative scenarios (401 Unauthorized, 404 Not Found, 422 Validation Errors) using an isolated test PostgreSQL database.
 *   **JWT Authentication:** Secure user registration and login. Passwords are securely hashed. Sensitive routes (like creating products) are protected using OAuth2 password flow.
 *   **Database Migrations:** Uses Alembic to safely evolve the database schema without losing existing data.
 *   **Clean Architecture:** Separated database configuration, models, schemas, and routers using `APIRouter`. Dependencies are isolated.
