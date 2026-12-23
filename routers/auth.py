@@ -30,7 +30,6 @@ async def register(user: UserCreate, db: AsyncSession = Depends(get_db)):
     db.add(new_user)
     await db.commit()
     await db.refresh(new_user)
-    return new_user
 
     send_welcome_email.delay(
         email=f"{new_user.username}@example.com", 
