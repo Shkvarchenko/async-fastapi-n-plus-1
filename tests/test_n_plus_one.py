@@ -1,29 +1,41 @@
 import pytest
-from sqlalchemy import event, select
+from sqlalchemy import event, delete
+from sqlalchemy.ext.asyncio import async_sessionmaker, AsyncSession
 
-from database import async_session
+from conftest import test_engine
 from models import Product, Review
 
 
 @pytest.fixture
-def query_counter(engine):
+def query_counter():
     counter = {"count": 0}
 
     def before_cursor_execute(conn, cursor, statement, parameters, context, executemany):
         counter["count"] += 1
 
-    event.listen(engine.sync_engine, "before_cursor_execute", before_cursor_execute)
+    event.listen(test_engine.sync_engine, "before_cursor_execute", before_cursor_execute)
     yield counter
-    event.remove(engine.sync_engine, "before_cursor_execute", before_cursor_execute)
+    event.remove(test_engine.sync_engine, "before_cursor_execute", before_cursor_execute)
 
 
 async def _create_products_with_reviews(n: int):
-    async with async_session() as session:
+    TestSession = async_sessionmaker(
+        bind=test_engine,
+        class_=AsyncSession,
+        expire_on_commit=False,
+    )
+
+    async with TestSession() as session:
+        await session.execute(delete(Review))
+        await session.execute(delete(Product))
+        await session.commit()
+
         products = []
         for i in range(n):
             p = Product(name=f"N1 Product {i}", price=100 + i, stock=1)
             session.add(p)
             products.append(p)
+
         await session.flush()
 
         for p in products:
@@ -33,8 +45,10 @@ async def _create_products_with_reviews(n: int):
             ])
 
         await session.commit()
+
         for p in products:
             await session.refresh(p)
+
         return products
 
 
@@ -65,7 +79,6 @@ async def test_bad_does_n_plus_1_queries(client, query_counter):
     query_counter["count"] = 0
     response = await client.get("/products/bad")
     assert response.status_code == 200
-
     assert query_counter["count"] == 1 + n
 
 
